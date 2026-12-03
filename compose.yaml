@@ -1,4 +1,3 @@
-
 services:
   postgres:
     image: postgres:17
@@ -42,6 +41,34 @@ services:
 
     profiles:
       - tools
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m uvicorn api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://datasentinel:datasentinel_dev@postgres:5432/datasentinel
+      API_KEY: ${API_KEY:?Set API_KEY in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m streamlit run dashboard/app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true
+    ports:
+      - "127.0.0.1:8501:8501"
+    environment:
+      API_BASE_URL: http://api:8000
+      API_KEY: ${API_KEY:?Set API_KEY in .env}
+    depends_on:
+      - api
+    restart: unless-stopped
 
 volumes:
   datasentinel_pgdata:
